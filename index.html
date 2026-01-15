@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Den AI-förstärkta medarbetaren</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/yjs@13.6.8/dist/yjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/y-webrtc@10.2.5/dist/y-webrtc.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --honey: #F5A623;
+            --honey-dark: #D4880F;
+            --honey-light: #FFD93D;
+            --honey-glow: #FFF0C4;
+            --comb: #FFF8E7;
+            --comb-shadow: #E8DCC6;
+            --brown: #5D4E37;
+            --brown-light: #8B7355;
+            --cream: #FFFDF7;
+            --glass: rgba(255, 255, 255, 0.3);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #1a1a2e 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            color: white;
+        }
+
+        /* Presentation container */
+        .presentation {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* Slides */
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.6s ease, visibility 0.6s;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Slide 1: Title slide */
+        .slide-title {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Floating particles */
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            background: var(--honey);
+            border-radius: 50%;
+            opacity: 0.2;
+            animation: floatParticle 20s infinite ease-in-out;
+        }
+
+        @keyframes floatParticle {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            25% { transform: translateY(-100px) translateX(50px); }
+            50% { transform: translateY(-50px) translateX(-30px); }
+            75% { transform: translateY(-150px) translateX(20px); }
+        }
+
+        .title-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .title-content h1 {
+            font-family: 'Fraunces', serif;
+            font-size: clamp(2.5rem, 7vw, 5rem);
+            font-weight: 900;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #fff 0%, var(--honey-light) 50%, var(--honey) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.1;
+        }
+
+        .title-content p {
+            font-size: clamp(1rem, 2.5vw, 1.5rem);
+            color: rgba(255,255,255,0.7);
+            margin-bottom: 5rem;
+        }
+
+        /* Honey jar */
+        .honey-jar-container {
+            position: relative;
+            width: 280px;
+            height: 360px;
+            margin: 0 auto;
+        }
+
+        .honey-jar {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Jar SVG */
+        .jar-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+        }
+
+        /* Honey fill */
+        .honey-fill-container {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 240px;
+            overflow: hidden;
+            border-radius: 0 0 80px 80px;
+            z-index: 2;
+        }
+
+        .honey-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, 
+                var(--honey-light) 0%, 
+                var(--honey) 30%, 
+                var(--honey-dark) 100%
+            );
+            transform-origin: bottom;
+            transition: transform 0.5s ease-out;
+            box-shadow: inset 0 10px 30px rgba(255,255,255,0.3);
+        }
+
+        .honey-fill::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 20px;
+            background: linear-gradient(180deg, 
+                rgba(255,255,255,0.4) 0%, 
+                transparent 100%
+            );
+            animation: honeyWave 3s ease-in-out infinite;
+        }
+
+        @keyframes honeyWave {
+            0%, 100% { transform: translateY(0) scaleY(1); }
+            50% { transform: translateY(-5px) scaleY(1.2); }
+        }
+
+        /* Honey bubbles */
+        .honey-bubble {
+            position: absolute;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            animation: bubbleRise 4s ease-in infinite;
+        }
+
+        @keyframes bubbleRise {
+            0% { transform: translateY(0) scale(1); opacity: 0.6; }
+            100% { transform: translateY(-200px) scale(0.5); opacity: 0; }
+        }
+
+        /* Timer display */
+        .timer-display {
+            position: absolute;
+            top: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Fraunces', serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: var(--honey-light);
+            text-shadow: 0 0 30px rgba(245, 166, 35, 0.5);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-display.warning {
+            color: #FFD93D;
+            animation: pulse 1s infinite;
+        }
+
+        .timer-display.danger {
+            color: #FF6B6B;
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        /* Animated bee */
+        .flying-bee {
+            position: absolute;
+            font-size: 3rem;
+            z-index: 20;
+            filter: drop-shadow(0 5px 15px rgba(0,0,0,0.3));
+            transition: transform 0.1s;
+            pointer-events: none;
+        }
+
+        .flying-bee::after {
+            content: '🐝';
+        }
+
+        .flying-bee.buzzing {
+            animation: buzz 0.08s infinite alternate;
+        }
+
+        @keyframes buzz {
+            from { transform: rotate(-3deg) scale(1); }
+            to { transform: rotate(3deg) scale(1.02); }
+        }
+
+        /* Controls */
+        .controls {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 1rem;
+            z-index: 100;
+        }
+
+        .control-btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .control-btn.primary {
+            background: var(--honey);
+            color: white;
+            box-shadow: 0 4px 20px rgba(245, 166, 35, 0.4);
+        }
+
+        .control-btn.primary:hover {
+            background: var(--honey-dark);
+            box-shadow: 0 6px 25px rgba(245, 166, 35, 0.5);
+        }
+
+        .control-btn.secondary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-btn.secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* Navigation dots */
+        .nav-dots {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            display: flex;
+            gap: 0.75rem;
+            z-index: 100;
+        }
+
+        .nav-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .nav-dot:hover {
+            background: rgba(255,255,255,0.5);
+        }
+
+        .nav-dot.active {
+            background: var(--honey);
+            box-shadow: 0 0 10px var(--honey);
+        }
+
+        /* Slide 2: Bikupa */
+        .slide-bikupa {
+            background: var(--cream);
+            color: var(--brown);
+        }
+
+        .slide-bikupa .honeycomb-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.15;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0-32l14-8V14L28 6 14 14v12l14 8z' fill='%23D4880F' fill-opacity='0.4'/%3E%3C/svg%3E");
+            background-size: 56px 100px;
+        }
+
+        .bikupa-content {
+            position: relative;
+            z-index: 10;
+            max-width: 800px;
+            width: 100%;
+            padding: 2rem;
+        }
+
+        .bikupa-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .bikupa-header h1 {
+            font-family: 'Fraunces', serif;
+            font-size: clamp(2.5rem, 7vw, 4rem);
+            font-weight: 900;
+            color: var(--brown);
+            text-shadow: 3px 3px 0 var(--honey-light);
+        }
+
+        .bikupa-header p {
+            font-size: 1.2rem;
+            color: var(--brown-light);
+            margin-top: 0.5rem;
+        }
+
+        .exercise-card {
+            background: var(--comb);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 
+                0 8px 40px rgba(93, 78, 55, 0.12),
+                inset 0 -6px 0 var(--comb-shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .exercise-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, var(--honey), var(--honey-light), var(--honey));
+        }
+
+        .exercise-card h2 {
+            font-family: 'Fraunces', serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--brown);
+            margin-bottom: 1rem;
+        }
+
+        .exercise-card .description {
+            color: var(--brown-light);
+            font-size: 1.1rem;
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+        }
+
+        .instructions {
+            background: white;
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            border-left: 4px solid var(--honey);
+        }
+
+        .instructions h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--honey-dark);
+            margin-bottom: 0.75rem;
+        }
+
+        .instructions ol {
+            color: var(--brown);
+            padding-left: 1.25rem;
+        }
+
+        .instructions li {
+            margin-bottom: 0.5rem;
+            line-height: 1.6;
+        }
+
+        .instructions li strong {
+            color: var(--honey-dark);
+        }
+
+        .instructions li em {
+            background: var(--honey-light);
+            padding: 0.1rem 0.4rem;
+            border-radius: 4px;
+            font-style: normal;
+        }
+
+        .bikupa-timer {
+            background: linear-gradient(135deg, var(--brown) 0%, var(--brown-light) 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            color: white;
+            margin-top: 1.5rem;
+        }
+
+        .bikupa-timer-display {
+            font-family: 'Fraunces', serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: var(--honey-light);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .bikupa-timer-display.warning {
+            color: #FFD93D;
+            animation: pulse 1s infinite;
+        }
+
+        .bikupa-timer-display.danger {
+            color: #FF6B6B;
+            animation: pulse 0.5s infinite;
+        }
+
+        .bikupa-controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+
+        .bikupa-btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .bikupa-btn.start {
+            background: var(--honey);
+            color: white;
+        }
+
+        .bikupa-btn.start:hover {
+            background: var(--honey-dark);
+        }
+
+        .bikupa-btn.reset {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .bikupa-btn.reset:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Floating bees on bikupa slide */
+        .slide-bikupa .floating-bee {
+            position: absolute;
+            font-size: 2rem;
+            z-index: 5;
+            animation: float 4s ease-in-out infinite, buzz 0.15s infinite alternate;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-15px) rotate(5deg); }
+            50% { transform: translateY(-5px) rotate(-3deg); }
+            75% { transform: translateY(-20px) rotate(3deg); }
+        }
+
+        /* Keyboard hint */
+        .keyboard-hint {
+            position: absolute;
+            bottom: 2rem;
+            left: 2rem;
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.4);
+            z-index: 100;
+        }
+
+        .slide-bikupa .keyboard-hint {
+            color: var(--brown-light);
+            opacity: 0.6;
+        }
+
+        .keyboard-hint kbd {
+            background: rgba(255,255,255,0.1);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            margin: 0 0.2rem;
+        }
+
+        .slide-bikupa .keyboard-hint kbd {
+            background: var(--comb-shadow);
+        }
+
+        /* Fullscreen button */
+        .fullscreen-btn {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            z-index: 200;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .fullscreen-btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.05);
+        }
+
+        .fullscreen-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .slide-bikupa .fullscreen-btn {
+            background: var(--comb-shadow);
+            border-color: var(--brown-light);
+            color: var(--brown);
+        }
+
+        .slide-bikupa .fullscreen-btn:hover {
+            background: var(--honey-light);
+        }
+
+        .fullscreen-btn .exit-icon {
+            display: none;
+        }
+
+        .fullscreen-btn.is-fullscreen .enter-icon {
+            display: none;
+        }
+
+        .fullscreen-btn.is-fullscreen .exit-icon {
+            display: block;
+        }
+
+        /* QR Code */
+        .qr-container {
+            position: fixed;
+            top: 1.5rem;
+            left: 1.5rem;
+            z-index: 200;
+            background: white;
+            padding: 0.75rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .qr-container.visible {
+            display: flex;
+        }
+
+        .qr-container canvas {
+            border-radius: 8px;
+        }
+
+        .qr-container .qr-label {
+            font-size: 0.7rem;
+            color: var(--brown);
+            font-weight: 600;
+            text-align: center;
+            max-width: 120px;
+            line-height: 1.3;
+        }
+
+        .qr-toggle {
+            position: fixed;
+            top: 1.5rem;
+            left: 1.5rem;
+            z-index: 199;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            transition: all 0.2s;
+        }
+
+        .qr-toggle:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.05);
+        }
+
+        .slide-bikupa .qr-toggle {
+            background: var(--comb-shadow);
+            border-color: var(--brown-light);
+        }
+
+        .slide-bikupa .qr-toggle:hover {
+            background: var(--honey-light);
+        }
+
+        .qr-container.visible + .qr-toggle {
+            display: none;
+        }
+
+        /* Multiplayer bees */
+        .multiplayer-bee {
+            position: fixed;
+            font-size: 2rem;
+            z-index: 150;
+            pointer-events: none;
+            transition: left 0.1s ease-out, top 0.1s ease-out;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+        }
+
+        .multiplayer-bee::after {
+            content: '🐝';
+        }
+
+        .multiplayer-bee .bee-name {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--honey);
+            color: white;
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            white-space: nowrap;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 600;
+        }
+
+        .my-bee {
+            font-size: 2.5rem;
+            z-index: 151;
+        }
+
+        .my-bee .bee-name {
+            background: var(--honey-dark);
+        }
+
+        /* Connection status */
+        .connection-status {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            z-index: 200;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .connection-status .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: pulse 2s infinite;
+        }
+
+        .connection-status.connecting .dot {
+            background: #fbbf24;
+        }
+
+        .slide-bikupa .connection-status {
+            background: var(--brown);
+        }
+
+        /* Fullscreen mode adjustments */
+        :fullscreen {
+            background: #1a1a2e;
+        }
+
+        :fullscreen .slide-bikupa {
+            background: var(--cream);
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation">
+        
+        <!-- Slide 1: Title with honey jar timer -->
+        <section class="slide slide-title active" data-slide="0">
+            <div class="particles" id="particles"></div>
+            
+            <div class="title-content">
+                <h1>Den AI-förstärkta<br>medarbetaren</h1>
+                <p>Hur vi jobbar smartare tillsammans med AI</p>
+                
+                <div class="honey-jar-container">
+                    <div class="honey-jar">
+                        <!-- Jar outline SVG -->
+                        <svg class="jar-svg" viewBox="0 0 200 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Jar body -->
+                            <path d="M40 80 C40 80 30 90 30 120 L30 220 C30 260 70 270 100 270 C130 270 170 260 170 220 L170 120 C170 90 160 80 160 80" 
+                                  fill="rgba(255,255,255,0.1)" 
+                                  stroke="rgba(255,255,255,0.4)" 
+                                  stroke-width="3"/>
+                            <!-- Jar neck -->
+                            <rect x="60" y="50" width="80" height="35" rx="5" 
+                                  fill="rgba(255,255,255,0.1)" 
+                                  stroke="rgba(255,255,255,0.4)" 
+                                  stroke-width="3"/>
+                            <!-- Jar lid -->
+                            <rect x="50" y="20" width="100" height="35" rx="8" 
+                                  fill="rgba(212,136,15,0.8)" 
+                                  stroke="rgba(255,255,255,0.3)" 
+                                  stroke-width="2"/>
+                            <rect x="55" y="25" width="90" height="8" rx="4" 
+                                  fill="rgba(255,255,255,0.2)"/>
+                            <!-- Lid top -->
+                            <ellipse cx="100" cy="20" rx="45" ry="8" 
+                                     fill="rgba(212,136,15,0.9)"/>
+                            <!-- Glass shine -->
+                            <path d="M50 100 Q55 150 50 200" 
+                                  stroke="rgba(255,255,255,0.3)" 
+                                  stroke-width="4" 
+                                  stroke-linecap="round"
+                                  fill="none"/>
+                        </svg>
+                        
+                        <!-- Honey fill -->
+                        <div class="honey-fill-container">
+                            <div class="honey-fill" id="honeyFill"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="timer-display" id="mainTimer">10:00</div>
+                </div>
+            </div>
+            
+            <!-- Flying bee -->
+            <div class="flying-bee buzzing" id="flyingBee"></div>
+            
+            <div class="controls">
+                <button class="control-btn primary" id="startPresentationBtn">▶ Starta presentation</button>
+                <button class="control-btn secondary" id="nextSlideBtn">Nästa →</button>
+            </div>
+        </section>
+
+        <!-- Slide 2: Bikupa exercise -->
+        <section class="slide slide-bikupa" data-slide="1">
+            <div class="honeycomb-bg"></div>
+            
+            <div class="floating-bee" style="top: 10%; left: 8%;"></div>
+            <div class="floating-bee" style="top: 15%; right: 12%; animation-delay: -1s;"></div>
+            <div class="floating-bee" style="bottom: 20%; left: 10%; animation-delay: -2s;"></div>
+            <div class="floating-bee" style="bottom: 15%; right: 8%; animation-delay: -0.5s;"></div>
+            
+            <div class="bikupa-content">
+                <header class="bikupa-header">
+                    <h1>🍯 Bikupa</h1>
+                    <p>Hitta din AI-kandidat tillsammans!</p>
+                </header>
+
+                <article class="exercise-card">
+                    <h2>💡 Min AI-kandidat</h2>
+                    <p class="description">
+                        Vilken arbetsuppgift skulle du vilja ha hjälp med? Hitta din egen ingång till AI genom att identifiera något konkret.
+                    </p>
+                    <div class="instructions">
+                        <h3>Så här gör ni</h3>
+                        <ol>
+                            <li>Tänk på en uppgift som är <strong>tidskrävande</strong>, <strong>repetitiv</strong> eller <strong>energitappande</strong></li>
+                            <li>Dela med gruppen – beskriv kort vad uppgiften innebär</li>
+                            <li>Hjälp varandra formulera: <em>"Hur skulle jag kunna be AI om hjälp med det här?"</em></li>
+                            <li>Gå härifrån med <strong>minst en konkret idé</strong> att testa!</li>
+                        </ol>
+                    </div>
+                    
+                    <div class="bikupa-timer">
+                        <div class="bikupa-timer-display" id="bikupaTimer">7:00</div>
+                        <div class="bikupa-controls">
+                            <button class="bikupa-btn start" id="bikupaStartBtn">▶ Starta</button>
+                            <button class="bikupa-btn reset" id="bikupaResetBtn">↻ Återställ</button>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            
+            <div class="controls">
+                <button class="control-btn secondary" id="prevSlideBtn">← Tillbaka</button>
+            </div>
+        </section>
+
+        <!-- Navigation dots -->
+        <div class="nav-dots">
+            <div class="nav-dot active" data-slide="0"></div>
+            <div class="nav-dot" data-slide="1"></div>
+        </div>
+        
+        <div class="keyboard-hint">
+            <kbd>Space</kbd> starta/pausa · <kbd>←</kbd><kbd>→</kbd> navigera · <kbd>F</kbd> helskärm
+        </div>
+
+        <!-- Fullscreen button -->
+        <button class="fullscreen-btn" id="fullscreenBtn" title="Helskärm (F)">
+            <svg class="enter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+            </svg>
+            <svg class="exit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+            </svg>
+        </button>
+
+        <!-- QR Code -->
+        <div class="qr-container" id="qrContainer">
+            <div id="qrCode"></div>
+            <span class="qr-label">Skanna för att gå med som ett bi!</span>
+        </div>
+        <button class="qr-toggle" id="qrToggle" title="Visa QR-kod">📱</button>
+
+        <!-- Connection status -->
+        <div class="connection-status connecting" id="connectionStatus">
+            <span class="dot"></span>
+            <span class="status-text">Ansluter...</span>
+        </div>
+    </div>
+
+    <script>
+        // ===== PRESENTATION ENGINE =====
+        const slides = document.querySelectorAll('.slide');
+        const navDots = document.querySelectorAll('.nav-dot');
+        let currentSlide = 0;
+
+        function goToSlide(index) {
+            if (index < 0 || index >= slides.length) return;
+            
+            slides.forEach(s => s.classList.remove('active'));
+            navDots.forEach(d => d.classList.remove('active'));
+            
+            slides[index].classList.add('active');
+            navDots[index].classList.add('active');
+            currentSlide = index;
+        }
+
+        function nextSlide() {
+            goToSlide(currentSlide + 1);
+        }
+
+        function prevSlide() {
+            goToSlide(currentSlide - 1);
+        }
+
+        // Navigation events
+        document.getElementById('nextSlideBtn').addEventListener('click', nextSlide);
+        document.getElementById('prevSlideBtn').addEventListener('click', prevSlide);
+        
+        navDots.forEach(dot => {
+            dot.addEventListener('click', () => {
+                goToSlide(parseInt(dot.dataset.slide));
+            });
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowRight') nextSlide();
+            if (e.code === 'ArrowLeft') prevSlide();
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (currentSlide === 0) toggleMainTimer();
+                if (currentSlide === 1) toggleBikupaTimer();
+            }
+        });
+
+        // ===== MAIN TIMER (10 min honey jar) =====
+        const mainTimerDisplay = document.getElementById('mainTimer');
+        const honeyFill = document.getElementById('honeyFill');
+        const startPresentationBtn = document.getElementById('startPresentationBtn');
+        
+        const mainTotalSeconds = 600; // 10 minutes
+        let mainCurrentSeconds = mainTotalSeconds;
+        let mainIsRunning = false;
+        let mainIntervalId = null;
+
+        function formatTime(secs) {
+            const mins = Math.floor(secs / 60);
+            const seconds = secs % 60;
+            return `${mins}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function updateMainTimer() {
+            mainTimerDisplay.textContent = formatTime(mainCurrentSeconds);
+            
+            // Update honey fill (starts full, empties as time passes)
+            const percentage = (mainCurrentSeconds / mainTotalSeconds) * 100;
+            honeyFill.style.transform = `scaleY(${percentage / 100})`;
+            
+            // Warning states
+            mainTimerDisplay.classList.remove('warning', 'danger');
+            if (mainCurrentSeconds <= 60) {
+                mainTimerDisplay.classList.add('danger');
+            } else if (mainCurrentSeconds <= 120) {
+                mainTimerDisplay.classList.add('warning');
+            }
+            
+            // Add bubbles occasionally
+            if (mainIsRunning && Math.random() < 0.1) {
+                createBubble();
+            }
+        }
+
+        function createBubble() {
+            const container = document.querySelector('.honey-fill-container');
+            const bubble = document.createElement('div');
+            bubble.className = 'honey-bubble';
+            bubble.style.left = `${20 + Math.random() * 60}%`;
+            bubble.style.bottom = '10px';
+            bubble.style.width = `${4 + Math.random() * 8}px`;
+            bubble.style.height = bubble.style.width;
+            bubble.style.animationDuration = `${2 + Math.random() * 2}s`;
+            container.appendChild(bubble);
+            
+            setTimeout(() => bubble.remove(), 4000);
+        }
+
+        function mainTick() {
+            if (mainCurrentSeconds > 0) {
+                mainCurrentSeconds--;
+                updateMainTimer();
+            } else {
+                pauseMainTimer();
+            }
+        }
+
+        function startMainTimer() {
+            if (!mainIsRunning) {
+                mainIsRunning = true;
+                startPresentationBtn.textContent = '⏸ Pausa';
+                mainIntervalId = setInterval(mainTick, 1000);
+            }
+        }
+
+        function pauseMainTimer() {
+            mainIsRunning = false;
+            startPresentationBtn.textContent = '▶ Fortsätt';
+            clearInterval(mainIntervalId);
+        }
+
+        function toggleMainTimer() {
+            if (mainIsRunning) {
+                pauseMainTimer();
+            } else {
+                startMainTimer();
+            }
+        }
+
+        startPresentationBtn.addEventListener('click', toggleMainTimer);
+
+        // ===== FLYING BEE ANIMATION =====
+        const flyingBee = document.getElementById('flyingBee');
+        let beeX = window.innerWidth * 0.8;
+        let beeY = window.innerHeight * 0.3;
+        let beeTargetX = beeX;
+        let beeTargetY = beeY;
+        let beeVelX = 0;
+        let beeVelY = 0;
+        let beePhase = 0;
+        let beeTimer = 0;
+        let beeOffScreen = false;
+
+        function updateBeeTarget() {
+            beeTimer++;
+            
+            // Change behavior every few seconds
+            if (beeTimer % 180 === 0) {
+                beePhase = (beePhase + 1) % 4;
+            }
+            
+            const jarRect = document.querySelector('.honey-jar-container').getBoundingClientRect();
+            const jarCenterX = jarRect.left + jarRect.width / 2;
+            const jarCenterY = jarRect.top + jarRect.height / 2;
+            
+            switch(beePhase) {
+                case 0: // Circle around jar
+                    const angle = beeTimer * 0.02;
+                    beeTargetX = jarCenterX + Math.cos(angle) * 200;
+                    beeTargetY = jarCenterY + Math.sin(angle) * 100;
+                    break;
+                case 1: // Fly to edge of screen
+                    beeTargetX = window.innerWidth + 100;
+                    beeTargetY = Math.random() * window.innerHeight * 0.5;
+                    beeOffScreen = true;
+                    break;
+                case 2: // Come back from other side
+                    if (beeOffScreen && beeX > window.innerWidth) {
+                        beeX = -50;
+                        beeOffScreen = false;
+                    }
+                    beeTargetX = jarCenterX + 150;
+                    beeTargetY = jarCenterY - 50;
+                    break;
+                case 3: // Hover near jar top
+                    beeTargetX = jarCenterX + Math.sin(beeTimer * 0.05) * 80;
+                    beeTargetY = jarCenterY - 120 + Math.cos(beeTimer * 0.03) * 30;
+                    break;
+            }
+        }
+
+        function animateBee() {
+            updateBeeTarget();
+            
+            // Smooth movement with some randomness
+            const dx = beeTargetX - beeX;
+            const dy = beeTargetY - beeY;
+            
+            beeVelX += dx * 0.003;
+            beeVelY += dy * 0.003;
+            
+            // Add some wobble
+            beeVelX += (Math.random() - 0.5) * 0.5;
+            beeVelY += (Math.random() - 0.5) * 0.5;
+            
+            // Damping
+            beeVelX *= 0.95;
+            beeVelY *= 0.95;
+            
+            beeX += beeVelX;
+            beeY += beeVelY;
+            
+            // Flip bee based on direction
+            const scaleX = beeVelX < -0.5 ? -1 : 1;
+            flyingBee.style.left = `${beeX}px`;
+            flyingBee.style.top = `${beeY}px`;
+            flyingBee.style.transform = `scaleX(${scaleX})`;
+            
+            requestAnimationFrame(animateBee);
+        }
+
+        animateBee();
+
+        // ===== BIKUPA TIMER (7 min) =====
+        const bikupaTimerDisplay = document.getElementById('bikupaTimer');
+        const bikupaStartBtn = document.getElementById('bikupaStartBtn');
+        const bikupaResetBtn = document.getElementById('bikupaResetBtn');
+        
+        const bikupaTotalSeconds = 420; // 7 minutes
+        let bikupaCurrentSeconds = bikupaTotalSeconds;
+        let bikupaIsRunning = false;
+        let bikupaIntervalId = null;
+
+        function updateBikupaTimer() {
+            bikupaTimerDisplay.textContent = formatTime(bikupaCurrentSeconds);
+            
+            bikupaTimerDisplay.classList.remove('warning', 'danger');
+            if (bikupaCurrentSeconds <= 30) {
+                bikupaTimerDisplay.classList.add('danger');
+            } else if (bikupaCurrentSeconds <= 60) {
+                bikupaTimerDisplay.classList.add('warning');
+            }
+        }
+
+        function bikupaTick() {
+            if (bikupaCurrentSeconds > 0) {
+                bikupaCurrentSeconds--;
+                updateBikupaTimer();
+            } else {
+                pauseBikupaTimer();
+            }
+        }
+
+        function startBikupaTimer() {
+            bikupaIsRunning = true;
+            bikupaStartBtn.textContent = '⏸ Pausa';
+            bikupaIntervalId = setInterval(bikupaTick, 1000);
+        }
+
+        function pauseBikupaTimer() {
+            bikupaIsRunning = false;
+            bikupaStartBtn.textContent = '▶ Fortsätt';
+            clearInterval(bikupaIntervalId);
+        }
+
+        function toggleBikupaTimer() {
+            if (bikupaIsRunning) {
+                pauseBikupaTimer();
+            } else {
+                startBikupaTimer();
+            }
+        }
+
+        function resetBikupaTimer() {
+            pauseBikupaTimer();
+            bikupaCurrentSeconds = bikupaTotalSeconds;
+            bikupaStartBtn.textContent = '▶ Starta';
+            updateBikupaTimer();
+        }
+
+        bikupaStartBtn.addEventListener('click', toggleBikupaTimer);
+        bikupaResetBtn.addEventListener('click', resetBikupaTimer);
+
+        // ===== PARTICLES =====
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 20; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = `${Math.random() * 100}%`;
+            particle.style.top = `${Math.random() * 100}%`;
+            particle.style.width = `${5 + Math.random() * 15}px`;
+            particle.style.height = particle.style.width;
+            particle.style.animationDelay = `${Math.random() * 20}s`;
+            particle.style.animationDuration = `${15 + Math.random() * 10}s`;
+            particlesContainer.appendChild(particle);
+        }
+
+        // ===== INIT =====
+        updateMainTimer();
+        updateBikupaTimer();
+
+        // ===== FULLSCREEN =====
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log('Fullscreen error:', err);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function updateFullscreenButton() {
+            if (document.fullscreenElement) {
+                fullscreenBtn.classList.add('is-fullscreen');
+            } else {
+                fullscreenBtn.classList.remove('is-fullscreen');
+            }
+        }
+
+        fullscreenBtn.addEventListener('click', toggleFullscreen);
+        document.addEventListener('fullscreenchange', updateFullscreenButton);
+
+        // Add F key for fullscreen
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                toggleFullscreen();
+            }
+        });
+
+        // ===== QR CODE =====
+        const qrContainer = document.getElementById('qrContainer');
+        const qrToggle = document.getElementById('qrToggle');
+        const qrCodeDiv = document.getElementById('qrCode');
+
+        // Generate QR code with beetest.se URL
+        const siteUrl = 'https://www.beetest.se';
+        new QRCode(qrCodeDiv, {
+            text: siteUrl,
+            width: 120,
+            height: 120,
+            colorDark: '#5D4E37',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.L
+        });
+
+        qrToggle.addEventListener('click', () => {
+            qrContainer.classList.add('visible');
+        });
+
+        qrContainer.addEventListener('click', () => {
+            qrContainer.classList.remove('visible');
+        });
+
+        // ===== MULTIPLAYER BEES WITH Y.JS =====
+        const connectionStatus = document.getElementById('connectionStatus');
+        const statusText = connectionStatus.querySelector('.status-text');
+
+        // Create Y.js document
+        const ydoc = new Y.Doc();
+
+        // Connect via WebRTC
+        const provider = new WebrtcProvider('bikupa-ai-presentation-2024', ydoc, {
+            signaling: ['wss://signaling.yjs.dev', 'wss://y-webrtc-signaling-eu.herokuapp.com']
+        });
+
+        // Shared map for bee positions
+        const beesMap = ydoc.getMap('bees');
+
+        // My unique bee ID and name
+        const myBeeId = 'bee-' + Math.random().toString(36).substr(2, 9);
+        const beeNames = ['Surre', 'Honungson', 'Pollenare', 'Vansen', 'Buzzy', 'Blomstra', 'Dansen', 'Nektar', 'Bivansen', 'Gullan', 'Summan', 'Flansen'];
+        const myBeeName = beeNames[Math.floor(Math.random() * beeNames.length)];
+
+        // Track all bee DOM elements
+        const beeElements = new Map();
+
+        // My position
+        let myX = window.innerWidth / 2;
+        let myY = window.innerHeight / 2;
+
+        // Create my bee element
+        function createMyBee() {
+            const bee = document.createElement('div');
+            bee.className = 'multiplayer-bee my-bee';
+            bee.innerHTML = `<span class="bee-name">${myBeeName} (du)</span>`;
+            bee.style.left = `${myX}px`;
+            bee.style.top = `${myY}px`;
+            document.body.appendChild(bee);
+            beeElements.set(myBeeId, bee);
+        }
+
+        // Create or update bee element for other users
+        function updateBeeElement(id, data) {
+            if (id === myBeeId) return; // Skip my own bee
+            
+            let bee = beeElements.get(id);
+            
+            if (!bee) {
+                bee = document.createElement('div');
+                bee.className = 'multiplayer-bee';
+                bee.innerHTML = `<span class="bee-name">${data.name || 'Bi'}</span>`;
+                document.body.appendChild(bee);
+                beeElements.set(id, bee);
+            }
+            
+            bee.style.left = `${data.x}px`;
+            bee.style.top = `${data.y}px`;
+        }
+
+        // Remove bee element
+        function removeBeeElement(id) {
+            const bee = beeElements.get(id);
+            if (bee && id !== myBeeId) {
+                bee.remove();
+                beeElements.delete(id);
+            }
+        }
+
+        // Update my position
+        function updateMyPosition(x, y) {
+            myX = x;
+            myY = y;
+            
+            // Update local bee
+            const myBee = beeElements.get(myBeeId);
+            if (myBee) {
+                myBee.style.left = `${myX}px`;
+                myBee.style.top = `${myY}px`;
+            }
+            
+            // Broadcast to others
+            beesMap.set(myBeeId, {
+                x: myX,
+                y: myY,
+                name: myBeeName,
+                timestamp: Date.now()
+            });
+        }
+
+        // Listen for mouse/touch movement
+        document.addEventListener('mousemove', (e) => {
+            updateMyPosition(e.clientX, e.clientY);
+        });
+
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                updateMyPosition(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        });
+
+        // Listen for changes in bee positions
+        beesMap.observe((event) => {
+            event.changes.keys.forEach((change, key) => {
+                if (change.action === 'add' || change.action === 'update') {
+                    const data = beesMap.get(key);
+                    if (data) {
+                        updateBeeElement(key, data);
+                    }
+                } else if (change.action === 'delete') {
+                    removeBeeElement(key);
+                }
+            });
+        });
+
+        // Connection status updates
+        provider.on('status', (event) => {
+            if (event.status === 'connected') {
+                connectionStatus.classList.remove('connecting');
+                const peerCount = provider.awareness.getStates().size;
+                statusText.textContent = `${peerCount} bi${peerCount !== 1 ? 'n' : ''} online`;
+            } else {
+                connectionStatus.classList.add('connecting');
+                statusText.textContent = 'Ansluter...';
+            }
+        });
+
+        // Update peer count when awareness changes
+        provider.awareness.on('change', () => {
+            const peerCount = provider.awareness.getStates().size;
+            statusText.textContent = `${peerCount} bi${peerCount !== 1 ? 'n' : ''} online`;
+        });
+
+        // Clean up old bees (not updated in 10 seconds)
+        setInterval(() => {
+            const now = Date.now();
+            beesMap.forEach((data, id) => {
+                if (data.timestamp && now - data.timestamp > 10000) {
+                    beesMap.delete(id);
+                    removeBeeElement(id);
+                }
+            });
+        }, 5000);
+
+        // Remove my bee when leaving
+        window.addEventListener('beforeunload', () => {
+            beesMap.delete(myBeeId);
+        });
+
+        // Initialize my bee
+        createMyBee();
+
+        // Send initial position
+        setTimeout(() => {
+            updateMyPosition(myX, myY);
+        }, 1000);
+    </script>
+</body>
+</html>
