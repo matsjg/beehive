@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Den AI-förstärkta medarbetaren</title>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/yjs@13.6.8/dist/yjs.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/y-webrtc@10.2.5/dist/y-webrtc.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         * {
@@ -1246,48 +1244,43 @@
         });
 
         // ===== MULTIPLAYER BEES WITH Y.JS =====
+        // Multiplayer functionality will be initialized via ES modules
+    </script>
+
+    <!-- ES Module for Y.js and WebRTC (loaded separately to avoid MIME type issues) -->
+    <script type="module">
+        // Import Y.js and y-webrtc from esm.sh CDN (serves with correct MIME types)
+        import * as Y from 'https://esm.sh/yjs@13.6.8';
+        import { WebrtcProvider } from 'https://esm.sh/y-webrtc@10.2.5';
+
         const connectionStatus = document.getElementById('connectionStatus');
         const statusText = connectionStatus.querySelector('.status-text');
 
         // Create Y.js document
         let ydoc;
-        try {
-            if (typeof Y === 'undefined' || !Y.Doc) {
-                throw new Error('Y.js library not loaded');
-            }
-            ydoc = new Y.Doc();
-        } catch (err) {
-            console.error('Y.js initialization error:', err);
-            connectionStatus.classList.add('connecting');
-            statusText.textContent = 'Bibliotek ej laddat';
-        }
-
-        // Connect via WebRTC
-        // Note: y-webrtc CDN exports to yWebrtc namespace
         let provider;
         let beesMap;
 
-        if (ydoc) {
-            try {
-                const WebrtcProviderClass = (typeof yWebrtc !== 'undefined' && yWebrtc.WebrtcProvider)
-                    || (typeof Y !== 'undefined' && Y.WebrtcProvider)
-                    || (typeof WebrtcProvider !== 'undefined' && WebrtcProvider);
+        try {
+            ydoc = new Y.Doc();
 
-                if (!WebrtcProviderClass) {
-                    throw new Error('WebrtcProvider not found - y-webrtc library may not have loaded correctly');
-                }
+            // Connect via WebRTC using public signaling servers (no server needed!)
+            provider = new WebrtcProvider('bikupa-ai-presentation-2024', ydoc, {
+                signaling: [
+                    'wss://signaling.yjs.dev',
+                    'wss://y-webrtc-signaling-eu.herokuapp.com',
+                    'wss://y-webrtc-signaling-us.herokuapp.com'
+                ]
+            });
 
-                provider = new WebrtcProviderClass('bikupa-ai-presentation-2024', ydoc, {
-                    signaling: ['wss://signaling.yjs.dev']
-                });
+            // Shared map for bee positions
+            beesMap = ydoc.getMap('bees');
 
-                // Shared map for bee positions
-                beesMap = ydoc.getMap('bees');
-            } catch (err) {
-                console.error('WebRTC initialization error:', err);
-                connectionStatus.classList.add('connecting');
-                statusText.textContent = 'Kunde inte ansluta';
-            }
+            console.log('Y.js and WebRTC initialized successfully');
+        } catch (err) {
+            console.error('Y.js/WebRTC initialization error:', err);
+            connectionStatus.classList.add('connecting');
+            statusText.textContent = 'Kunde inte ansluta';
         }
 
         // My unique bee ID and name
@@ -1316,9 +1309,9 @@
         // Create or update bee element for other users
         function updateBeeElement(id, data) {
             if (id === myBeeId) return; // Skip my own bee
-            
+
             let bee = beeElements.get(id);
-            
+
             if (!bee) {
                 bee = document.createElement('div');
                 bee.className = 'multiplayer-bee';
@@ -1326,7 +1319,7 @@
                 document.body.appendChild(bee);
                 beeElements.set(id, bee);
             }
-            
+
             bee.style.left = `${data.x}px`;
             bee.style.top = `${data.y}px`;
         }
@@ -1344,14 +1337,14 @@
         function updateMyPosition(x, y) {
             myX = x;
             myY = y;
-            
+
             // Update local bee
             const myBee = beeElements.get(myBeeId);
             if (myBee) {
                 myBee.style.left = `${myX}px`;
                 myBee.style.top = `${myY}px`;
             }
-            
+
             // Broadcast to others
             if (beesMap) {
                 beesMap.set(myBeeId, {
