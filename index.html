@@ -1250,15 +1250,45 @@
         const statusText = connectionStatus.querySelector('.status-text');
 
         // Create Y.js document
-        const ydoc = new Y.Doc();
+        let ydoc;
+        try {
+            if (typeof Y === 'undefined' || !Y.Doc) {
+                throw new Error('Y.js library not loaded');
+            }
+            ydoc = new Y.Doc();
+        } catch (err) {
+            console.error('Y.js initialization error:', err);
+            connectionStatus.classList.add('connecting');
+            statusText.textContent = 'Bibliotek ej laddat';
+        }
 
         // Connect via WebRTC
-        const provider = new WebrtcProvider('bikupa-ai-presentation-2024', ydoc, {
-            signaling: ['wss://signaling.yjs.dev', 'wss://y-webrtc-signaling-eu.herokuapp.com']
-        });
+        // Note: y-webrtc CDN exports to yWebrtc namespace
+        let provider;
+        let beesMap;
 
-        // Shared map for bee positions
-        const beesMap = ydoc.getMap('bees');
+        if (ydoc) {
+            try {
+                const WebrtcProviderClass = (typeof yWebrtc !== 'undefined' && yWebrtc.WebrtcProvider)
+                    || (typeof Y !== 'undefined' && Y.WebrtcProvider)
+                    || (typeof WebrtcProvider !== 'undefined' && WebrtcProvider);
+
+                if (!WebrtcProviderClass) {
+                    throw new Error('WebrtcProvider not found - y-webrtc library may not have loaded correctly');
+                }
+
+                provider = new WebrtcProviderClass('bikupa-ai-presentation-2024', ydoc, {
+                    signaling: ['wss://signaling.yjs.dev']
+                });
+
+                // Shared map for bee positions
+                beesMap = ydoc.getMap('bees');
+            } catch (err) {
+                console.error('WebRTC initialization error:', err);
+                connectionStatus.classList.add('connecting');
+                statusText.textContent = 'Kunde inte ansluta';
+            }
+        }
 
         // My unique bee ID and name
         const myBeeId = 'bee-' + Math.random().toString(36).substr(2, 9);
@@ -1323,12 +1353,14 @@
             }
             
             // Broadcast to others
-            beesMap.set(myBeeId, {
-                x: myX,
-                y: myY,
-                name: myBeeName,
-                timestamp: Date.now()
-            });
+            if (beesMap) {
+                beesMap.set(myBeeId, {
+                    x: myX,
+                    y: myY,
+                    name: myBeeName,
+                    timestamp: Date.now()
+                });
+            }
         }
 
         // Listen for mouse/touch movement
@@ -1343,51 +1375,59 @@
         });
 
         // Listen for changes in bee positions
-        beesMap.observe((event) => {
-            event.changes.keys.forEach((change, key) => {
-                if (change.action === 'add' || change.action === 'update') {
-                    const data = beesMap.get(key);
-                    if (data) {
-                        updateBeeElement(key, data);
+        if (beesMap) {
+            beesMap.observe((event) => {
+                event.changes.keys.forEach((change, key) => {
+                    if (change.action === 'add' || change.action === 'update') {
+                        const data = beesMap.get(key);
+                        if (data) {
+                            updateBeeElement(key, data);
+                        }
+                    } else if (change.action === 'delete') {
+                        removeBeeElement(key);
                     }
-                } else if (change.action === 'delete') {
-                    removeBeeElement(key);
-                }
+                });
             });
-        });
+        }
 
         // Connection status updates
-        provider.on('status', (event) => {
-            if (event.status === 'connected') {
-                connectionStatus.classList.remove('connecting');
+        if (provider) {
+            provider.on('status', (event) => {
+                if (event.status === 'connected') {
+                    connectionStatus.classList.remove('connecting');
+                    const peerCount = provider.awareness.getStates().size;
+                    statusText.textContent = `${peerCount} bi${peerCount !== 1 ? 'n' : ''} online`;
+                } else {
+                    connectionStatus.classList.add('connecting');
+                    statusText.textContent = 'Ansluter...';
+                }
+            });
+
+            // Update peer count when awareness changes
+            provider.awareness.on('change', () => {
                 const peerCount = provider.awareness.getStates().size;
                 statusText.textContent = `${peerCount} bi${peerCount !== 1 ? 'n' : ''} online`;
-            } else {
-                connectionStatus.classList.add('connecting');
-                statusText.textContent = 'Ansluter...';
-            }
-        });
-
-        // Update peer count when awareness changes
-        provider.awareness.on('change', () => {
-            const peerCount = provider.awareness.getStates().size;
-            statusText.textContent = `${peerCount} bi${peerCount !== 1 ? 'n' : ''} online`;
-        });
+            });
+        }
 
         // Clean up old bees (not updated in 10 seconds)
         setInterval(() => {
-            const now = Date.now();
-            beesMap.forEach((data, id) => {
-                if (data.timestamp && now - data.timestamp > 10000) {
-                    beesMap.delete(id);
-                    removeBeeElement(id);
-                }
-            });
+            if (beesMap) {
+                const now = Date.now();
+                beesMap.forEach((data, id) => {
+                    if (data.timestamp && now - data.timestamp > 10000) {
+                        beesMap.delete(id);
+                        removeBeeElement(id);
+                    }
+                });
+            }
         }, 5000);
 
         // Remove my bee when leaving
         window.addEventListener('beforeunload', () => {
-            beesMap.delete(myBeeId);
+            if (beesMap) {
+                beesMap.delete(myBeeId);
+            }
         });
 
         // Initialize my bee
